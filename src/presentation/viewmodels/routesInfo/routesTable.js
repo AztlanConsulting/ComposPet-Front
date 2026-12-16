@@ -26,6 +26,27 @@ const DAY_NAME_MAP = {
 };
 
 /**
+ * Indica si la fila corresponde a un cliente que NO quiere recolección
+ * ni productos extra (se pinta gris oscuro).
+ *
+ * Regla de negocio: entregar cubetas sin recolectar ninguna cuenta como
+ * "sin recolección", aunque el flag quiere_recoleccion guardado en la BD
+ * sea true (por ejemplo, porque el formulario lo guardó así o porque
+ * quedó desactualizado tras una edición manual de la tabla).
+ *
+ * Solo afecta el color; los mensajes de confirmación siguen usando
+ * wantsCollection / wantsExtraProducts tal como vienen del backend.
+ */
+const hasNoCollectionNorProducts = (data) => {
+    if (data?.hasRequest !== true) return false;
+    if (data?.wantsExtraProducts !== false) return false;
+
+    const collectedBuckets = Number(data?.collectedBuckets ?? 0);
+
+    return data?.wantsCollection === false || collectedBuckets === 0;
+};
+
+/**
  * ViewModel para la gestión de información de rutas.
  * Actúa como intermediario entre la vista y la capa de dominio,
  * manejando la lógica de presentación y transformando los datos
@@ -72,11 +93,7 @@ function useRoutesViewModel(){
             classes.push("row-inactive");
         }
 
-        if (
-            data?.hasRequest === true &&
-            data?.wantsExtraProducts === false &&
-            data?.wantsCollection === false
-        ) {
+        if (hasNoCollectionNorProducts(data)) {
             classes.push("row-neither");
         }
 
