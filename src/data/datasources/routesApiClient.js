@@ -177,6 +177,7 @@ export class RoutesApiClient {
             return response;
         } catch (error) {
             console.error("Error en updateRequest: ", error.response?.data || error.message);
+            throw error;
         }
     }
 
