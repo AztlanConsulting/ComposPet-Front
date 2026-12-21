@@ -47,6 +47,18 @@ const clientWantsNothing = (data) => {
 };
 
 /**
+ * Convierte una cantidad de cubetas vacía (null, undefined o '') en 0.
+ * Si el valor no es numérico lo deja tal cual para que la validación
+ * del backend lo rechace con su mensaje.
+ */
+const toBucketCount = (value) => {
+    if (value === null || value === undefined || value === '') return 0;
+
+    const parsed = Number(value);
+    return Number.isNaN(parsed) ? value : parsed;
+};
+
+/**
  * ViewModel para la gestión de información de rutas.
  * Actúa como intermediario entre la vista y la capa de dominio,
  * manejando la lógica de presentación y transformando los datos
@@ -276,8 +288,21 @@ function useRoutesViewModel(){
                 return;
             }
 
+            const collectedBuckets = toBucketCount(params.data.collectedBuckets);
+            const deliveredBuckets = toBucketCount(params.data.deliveredBuckets);
+
+            // Muestra el 0 en la celda vacía antes de enviar
+            if (collectedBuckets !== params.data.collectedBuckets) {
+                params.node.setDataValue('collectedBuckets', collectedBuckets);
+            }
+            if (deliveredBuckets !== params.data.deliveredBuckets) {
+                params.node.setDataValue('deliveredBuckets', deliveredBuckets);
+            }
+
             const updatedData = {
                 ...params.data,
+                collectedBuckets,
+                deliveredBuckets,
                 weekIndex: selectedWeek,
             };
 
@@ -292,9 +317,16 @@ function useRoutesViewModel(){
             setEditingRowId('');
             await AceptAlert({});
         } catch (error) {
+            const backendData = error.response?.data;
+            const details = backendData?.errors
+                ? Object.values(backendData.errors).join(' ')
+                : '';
+            const message = backendData?.message
+                || error.message
+                || "Ocurrió un error al guardar los cambios";
             await ProblemAlert({
                 title: "Error al guardar",
-                text: error.message || "Ocurrió un error al guardar los cambios"
+                text: details ? `${message}: ${details}` : message,
             });
         } finally {
             ValidationObserver.clear();
